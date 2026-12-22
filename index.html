@@ -21,9 +21,9 @@ button:disabled{opacity:.5}
 .choice small{display:block;font-size:18px;opacity:.85;margin-top:6px}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 #status{font-size:19px;min-height:28px;line-height:1.45}
-.words{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-.word{padding:22px 8px;font-size:26px;background:#5b2a86;border-radius:20px}
-.word small{display:block;font-size:17px;opacity:.9;margin-top:4px}
+.words{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.word{padding:30px 10px;font-size:44px;background:#5b2a86;border-radius:24px;line-height:1.25}
+.word small{display:block;font-size:26px;opacity:.95;margin-top:6px}
 canvas{background:#fff;border-radius:18px;width:100%;height:340px;touch-action:none}
 .stars{font-size:36px;letter-spacing:5px}
 .hidden{display:none}
@@ -166,7 +166,7 @@ function addStar(){stars=Math.min(10,stars+1);$('stars').textContent='★'.repea
 function setLevel(l){level=l;document.querySelectorAll('#levels button').forEach(b=>b.classList.toggle('on',+b.dataset.l===l));render();}
 function setTheme(t){
  document.querySelectorAll('#themes button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
- $('words').innerHTML=themes[t].map(w=>`<button class="word" onclick="say('${w[0]}')">${w[2]} ${w[0]}<small>${w[1]}</small></button>`).join('');
+ $('words').innerHTML=themes[t].map(w=>`<button class="word" onclick="say('${w[0]}')"><span style="font-size:76px;display:block">${w[2]}</span>${w[0]}<small>${w[1]}</small></button>`).join('');
 }
 function setMode(m){
  $('modeY').classList.toggle('hidden',m!=='y');$('modeG').classList.toggle('hidden',m!=='g');
@@ -175,8 +175,23 @@ function setMode(m){
   setInterval(()=>{if(seconds>0){seconds--;$('timer').textContent='⏰ '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');}
    else{$('timer').textContent='⏰ 오늘은 여기까지!';say('Great job today! See you tomorrow!');}},1000);}
 }
-$('gwords').innerHTML=[...themes.color,...themes.animal].map(w=>`<button class="word" onclick="say('${w[0]}');document.getElementById('gstatus').textContent='${w[0]} = ${w[1]}'">${w[2]}<small>${w[0]}</small></button>`).join('');
-function song(){say('A B C D E F G, H I J K L M N O P, Q R S, T U V, W X, Y and Z. Now I know my A B C.');}
+$('gwords').innerHTML=[...themes.color,...themes.animal].map(w=>`<button class="word" style="font-size:84px" onclick="say('${w[0]}');document.getElementById('gstatus').textContent='${w[0]} = ${w[1]}'">${w[2]}<small style="font-size:36px">${w[0]}</small></button>`).join('');
+let songTimer=null;
+function song(){
+ const notes={C:261.6,D:293.7,E:329.6,F:349.2,G:392,A:440,B:493.9,c:523.3};
+ const seq=[['A','C',1],['B','C',1],['C','G',1],['D','G',1],['E','A',1],['F','A',1],['G','G',2],['H','F',1],['I','F',1],['J','E',1],['K','E',1],['L','D',1],['M','D',1],['N','C',2],['O','G',1],['P','G',1],['Q','F',1],['R','F',1],['S','E',1],['T','E',1],['U','D',2],['V','G',1],['W','G',1],['X','F',1],['Y','F',1],['Z','E',1],['♪','E',1],['♪','D',2]];
+ const AC=window.AudioContext||window.webkitAudioContext; if(!AC){say('A B C D E F G');return;}
+ const ac=new AC(); let t=ac.currentTime+0.1; const beat=0.42;
+ seq.forEach(([letter,note,len],i)=>{
+   const o=ac.createOscillator(),g=ac.createGain(); o.type='triangle'; o.frequency.value=notes[note];
+   g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.35,t+0.05);
+   g.gain.exponentialRampToValueAtTime(0.0001,t+beat*len-0.05);
+   o.connect(g).connect(ac.destination); o.start(t); o.stop(t+beat*len);
+   setTimeout(()=>{$('gstatus').textContent='🎵 '+letter;},(t-ac.currentTime)*1000);
+   t+=beat*len;
+ });
+ setTimeout(()=>{$('gstatus').textContent='🎵 ABC 노래 끝! 잘 들었어요';},(t-ac.currentTime)*1000);
+}
 function newMission(){mi=(mi+1)%missions.length;$('mission').textContent=missions[mi];say(missions[mi].split('!')[0]+'!');}
 function finish(){say('Wow! Beautiful picture! What color is it?');addStar();}
 $('mission').textContent=missions[0];
