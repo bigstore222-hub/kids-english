@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>윤정·가윤 영어 AI 친구</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;background:linear-gradient(160deg,#1b2a6b,#3b1d6e);color:#fff;min-height:100vh;padding:16px}
+.wrap{max-width:960px;margin:0 auto}
+h1{font-size:28px;margin:8px 0 4px}.sub{opacity:.85;margin-bottom:16px}
+.tabs{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+button{border:0;border-radius:999px;padding:14px 22px;font-size:19px;font-weight:700;cursor:pointer;background:#2b3f8f;color:#fff}
+button.on{background:#ffc93c;color:#222}
+.card{background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.25);border-radius:24px;padding:22px;margin:16px 0}
+.big{font-size:40px;font-weight:800;line-height:1.25;margin:6px 0}
+.mean{font-size:22px;opacity:.9}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
+.choice{padding:28px 12px;font-size:30px;background:#243b8a;border:3px solid #57c7ff;border-radius:22px}
+.choice small{display:block;font-size:18px;opacity:.85;margin-top:6px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+#status{font-size:19px;min-height:28px}
+.words{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.word{padding:22px 8px;font-size:26px;background:#5b2a86;border-radius:20px}
+.word small{display:block;font-size:17px;opacity:.9}
+canvas{background:#fff;border-radius:18px;width:100%;height:320px;touch-action:none}
+.stars{font-size:34px;letter-spacing:4px}
+.hidden{display:none}
+.timer{font-size:22px;font-weight:800}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>윤정·가윤 영어 AI 친구</h1>
+<div class="sub">미미와 영어로 놀아요. 버튼을 눌러도 되고, 말로 답해도 돼요.</div>
+<div class="tabs">
+<button id="tabY" class="on" onclick="setMode('y')">윤정 (2021년생)</button>
+<button id="tabG" onclick="setMode('g')">가윤 (2024년생)</button>
+<span class="timer" id="timer"></span>
+</div>
+
+<section id="modeY">
+<div class="tabs" id="levels">
+<button data-l="1" class="on" onclick="setLevel(1)">1단계 · 전체 자막+뜻</button>
+<button data-l="2" onclick="setLevel(2)">2단계 · 핵심 단어만</button>
+<button data-l="3" onclick="setLevel(3)">3단계 · 자막 없이 듣기</button>
+</div>
+<div class="card">
+<div style="color:#ff9ecf;font-weight:800">미미 (영어 친구)</div>
+<div class="big" id="q"></div>
+<div class="mean" id="qm"></div>
+<div class="choices" id="choices"></div>
+<div class="row">
+<button onclick="speak()" id="micBtn">🎤 말로 답하기</button>
+<button onclick="say(cur.q)">다시 듣기</button>
+<span id="status"></span>
+</div>
+</div>
+<div class="card">
+<h2>오늘의 단어 카드</h2>
+<div class="words" id="words"></div>
+</div>
+<div class="card">
+<h2>그림 미션</h2>
+<p class="mean" id="mission"></p>
+<canvas id="cv" width="900" height="320"></canvas>
+<div class="row" style="margin-top:12px">
+<button onclick="clearCv()">지우기</button>
+<button onclick="newMission()">새 미션</button>
+<button onclick="finish()">다 그렸어요!</button>
+</div>
+</div>
+</section>
+
+<section id="modeG" class="hidden">
+<div class="card">
+<h2>그림 카드를 눌러보세요</h2>
+<div class="words" id="gwords"></div>
+<p class="mean" id="gstatus"></p>
+</div>
+</section>
+
+<div class="card">
+<h2>스티커판</h2>
+<div class="stars" id="stars">☆☆☆☆☆☆☆☆☆☆</div>
+</div>
+</div>
+<script>
+const talk=[
+{q:"Hello! How are you today?",m:"안녕! 오늘 기분이 어때?",k:"Hello! How are you?",a:[["I'm happy!","기뻐요"],["I'm sleepy.","졸려요"]],r:"Great! Let's play in English!"},
+{q:"Do you like pink or yellow?",m:"분홍색이 좋아, 노란색이 좋아?",k:"pink or yellow?",a:[["Pink!","분홍색"],["Yellow!","노란색"]],r:"Wow, nice color!"},
+{q:"Do you like Teenieping or Pokemon?",m:"티니핑이 좋아, 포켓몬이 좋아?",k:"Teenieping or Pokemon?",a:[["Teenieping!","티니핑"],["Pokemon!","포켓몬"]],r:"Me too! I love it!"},
+{q:"Can you draw a cat or a dog?",m:"고양이를 그릴래, 강아지를 그릴래?",k:"a cat or a dog?",a:[["A cat!","고양이"],["A dog!","강아지"]],r:"Good! Let's draw it below!"},
+{q:"Is it sunny or rainy today?",m:"오늘은 맑아, 비가 와?",k:"sunny or rainy?",a:[["Sunny!","맑아요"],["Rainy!","비가 와요"]],r:"Thank you for telling me!"},
+{q:"Do you want an apple or a banana?",m:"사과 줄까, 바나나 줄까?",k:"apple or banana?",a:[["Apple, please!","사과 주세요"],["Banana, please!","바나나 주세요"]],r:"Yummy! Here you are!"}
+];
+const words=[["pink","분홍색","🩷"],["yellow","노란색","💛"],["cat","고양이","🐱"],["dog","강아지","🐶"],["apple","사과","🍎"],["banana","바나나","🍌"],["sun","해","☀️"],["star","별","⭐"]];
+const missions=["Draw a pink heart! 분홍색 하트를 그려보세요.","Draw Pikachu's yellow ears! 노란 귀를 그려보세요.","Draw a cute cat! 귀여운 고양이를 그려보세요.","Draw a big star! 큰 별을 그려보세요."];
+let idx=0,level=1,stars=0,cur=talk[0],mi=0,seconds=12*60,timerOn=false;
+const $=id=>document.getElementById(id);
+function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.85;speechSynthesis.speak(u);}catch(e){}}
+function render(){
+ cur=talk[idx%talk.length];
+ $('q').textContent=level===3?'🔊 들어보세요':(level===2?cur.k:cur.q);
+ $('qm').textContent=level===1?cur.m:'';
+ $('choices').innerHTML=cur.a.map((a,i)=>`<button class="choice" onclick="answer(${i})">${a[0]}<small>${level===1?a[1]:''}</small></button>`).join('');
+}
+function answer(i){say(cur.a[i][0]+' '+cur.r);$('status').textContent='잘했어요! '+cur.r;addStar();idx++;setTimeout(()=>{render();say(cur.q);},2200);}
+function addStar(){stars=Math.min(10,stars+1);$('stars').textContent='★'.repeat(stars)+'☆'.repeat(10-stars);}
+function setLevel(l){level=l;document.querySelectorAll('#levels button').forEach(b=>b.classList.toggle('on',+b.dataset.l===l));render();}
+function setMode(m){
+ $('modeY').classList.toggle('hidden',m!=='y');$('modeG').classList.toggle('hidden',m!=='g');
+ $('tabY').classList.toggle('on',m==='y');$('tabG').classList.toggle('on',m==='g');
+ if(m==='y'&&!timerOn){timerOn=true;setInterval(()=>{if(seconds>0){seconds--;$('timer').textContent='⏰ '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');}else{$('timer').textContent='⏰ 오늘은 여기까지!';}},1000);}
+}
+$('words').innerHTML=words.map(w=>`<button class="word" onclick="say('${w[0]}')">${w[2]} ${w[0]}<small>${w[1]}</small></button>`).join('');
+$('gwords').innerHTML=words.map(w=>`<button class="word" onclick="say('${w[0]}');document.getElementById('gstatus').textContent='${w[0]} = ${w[1]}'">${w[2]}<small>${w[0]}</small></button>`).join('');
+function newMission(){mi=(mi+1)%missions.length;$('mission').textContent=missions[mi];say(missions[mi].split('!')[0]+'!');}
+function finish(){say('Wow! Beautiful picture!');addStar();}
+$('mission').textContent=missions[0];
+const cv=$('cv'),ctx=cv.getContext('2d');ctx.lineWidth=6;ctx.lineCap='round';ctx.strokeStyle='#333';let drawing=false;
+function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height];}
+cv.addEventListener('pointerdown',e=>{drawing=true;const[x,y]=pos(e);ctx.beginPath();ctx.moveTo(x,y);});
+cv.addEventListener('pointermove',e=>{if(!drawing)return;const[x,y]=pos(e);ctx.lineTo(x,y);ctx.stroke();});
+addEventListener('pointerup',()=>drawing=false);
+function clearCv(){ctx.clearRect(0,0,cv.width,cv.height);}
+async function speak(){
+ const st=$('status'),btn=$('micBtn');
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){st.textContent='이 브라우저는 음성인식을 지원하지 않아요. 버튼으로 골라주세요.';return;}
+ try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop());}
+ catch(e){st.textContent='마이크 권한이 막혀 있어요. 주소창 왼쪽 아이콘에서 마이크를 허용해 주세요. (오류: '+e.name+')';return;}
+ const rec=new SR();rec.lang='en-US';rec.interimResults=true;
+ btn.disabled=true;st.textContent='듣고 있어요… 말해보세요!';
+ rec.onresult=e=>{const t=[...e.results].map(r=>r[0].transcript).join(' ');st.textContent='들었어요: "'+t+'"';
+  if(e.results[e.results.length-1].isFinal){const low=t.toLowerCase();const hit=cur.a.findIndex(a=>low.includes(a[0].toLowerCase().replace(/[^a-z ]/g,'').trim().split(' ').pop()));if(hit>=0)answer(hit);else{say('Good try! '+cur.r);addStar();}}};
+ rec.onerror=e=>{st.textContent='음성인식 오류: '+e.error+' — 버튼으로 골라도 돼요.';btn.disabled=false;};
+ rec.onend=()=>{btn.disabled=false;};
+ try{rec.start();}catch(e){st.textContent='음성인식을 시작하지 못했어요: '+e.name;btn.disabled=false;}
+}
+render();
+</script>
+</body>
+</html>
