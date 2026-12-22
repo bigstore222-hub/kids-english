@@ -103,7 +103,7 @@ select{font-size:19px;padding:12px;border-radius:14px;border:0;font-weight:700}
 <h2>그림 카드를 눌러보세요</h2>
 <div class="words" id="gwords"></div>
 <p class="mean" id="gstatus">카드를 누르면 영어 단어가 나와요. 따라 해보세요!</p>
-<div class="row"><button onclick="song()">🎵 ABC 노래 듣기</button></div>
+<div class="row"><button onclick="song()">🎵 ABC 노래 듣기 / 멈추기</button></div><p class="mean" style="font-size:15px;opacity:.75">Alphabet Song by <a href="https://nancymusic.com/songs/alphabet-song" style="color:#8fd8ff">Nancy Stewart</a> (nancymusic.com), free for non-profit use</p>
 </div>
 </section>
 
@@ -176,21 +176,12 @@ function setMode(m){
    else{$('timer').textContent='⏰ 오늘은 여기까지!';say('Great job today! See you tomorrow!');}},1000);}
 }
 $('gwords').innerHTML=[...themes.color,...themes.animal].map(w=>`<button class="word" style="font-size:84px" onclick="say('${w[0]}');document.getElementById('gstatus').textContent='${w[0]} = ${w[1]}'">${w[2]}<small style="font-size:36px">${w[0]}</small></button>`).join('');
-let songTimer=null;
+let abcAudio=null;
 function song(){
- const notes={C:261.6,D:293.7,E:329.6,F:349.2,G:392,A:440,B:493.9,c:523.3};
- const seq=[['A','C',1],['B','C',1],['C','G',1],['D','G',1],['E','A',1],['F','A',1],['G','G',2],['H','F',1],['I','F',1],['J','E',1],['K','E',1],['L','D',1],['M','D',1],['N','C',2],['O','G',1],['P','G',1],['Q','F',1],['R','F',1],['S','E',1],['T','E',1],['U','D',2],['V','G',1],['W','G',1],['X','F',1],['Y','F',1],['Z','E',1],['♪','E',1],['♪','D',2]];
- const AC=window.AudioContext||window.webkitAudioContext; if(!AC){say('A B C D E F G');return;}
- const ac=new AC(); let t=ac.currentTime+0.1; const beat=0.42;
- seq.forEach(([letter,note,len],i)=>{
-   const o=ac.createOscillator(),g=ac.createGain(); o.type='triangle'; o.frequency.value=notes[note];
-   g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.35,t+0.05);
-   g.gain.exponentialRampToValueAtTime(0.0001,t+beat*len-0.05);
-   o.connect(g).connect(ac.destination); o.start(t); o.stop(t+beat*len);
-   setTimeout(()=>{$('gstatus').textContent='🎵 '+letter;},(t-ac.currentTime)*1000);
-   t+=beat*len;
- });
- setTimeout(()=>{$('gstatus').textContent='🎵 ABC 노래 끝! 잘 들었어요';},(t-ac.currentTime)*1000);
+ if(!abcAudio){abcAudio=new Audio('https://nancymusic.com/newassets/SOM/2011/alphabet%20song.mp3');}
+ if(abcAudio.paused){abcAudio.play();$('gstatus').textContent='🎵 ABC 노래 재생 중…';}
+ else{abcAudio.pause();$('gstatus').textContent='⏸ 멈췄어요. 다시 누르면 이어서 나와요.';}
+ abcAudio.onended=()=>{$('gstatus').textContent='🎵 ABC 노래 끝! 잘 들었어요';};
 }
 function newMission(){mi=(mi+1)%missions.length;$('mission').textContent=missions[mi];say(missions[mi].split('!')[0]+'!');}
 function finish(){say('Wow! Beautiful picture! What color is it?');addStar();}
