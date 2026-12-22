@@ -36,6 +36,12 @@ canvas{background:#fff;border-radius:18px;width:100%;height:340px;touch-action:n
 .swatch{width:52px;height:52px;border-radius:50%;padding:0;border:4px solid rgba(255,255,255,.6)}
 .swatch.on{border-color:#ffc93c;transform:scale(1.12)}
 select{font-size:19px;padding:12px;border-radius:14px;border:0;font-weight:700}
+
+#floaty{position:fixed;right:14px;bottom:14px;z-index:50;text-align:center;animation:bob 2.6s ease-in-out infinite;cursor:pointer}
+#floaty img{width:150px;height:150px;object-fit:cover;border-radius:50%;border:5px solid #ffc93c;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#bubble{max-width:230px;background:#fff;color:#222;border-radius:18px;padding:12px 14px;font-size:18px;font-weight:700;line-height:1.4;margin-bottom:8px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@media(max-width:700px){#floaty img{width:110px;height:110px}#bubble{max-width:180px;font-size:16px}}
 </style>
 </head>
 <body>
@@ -212,6 +218,22 @@ async function speak(){
  try{rec.start();}catch(e){st.textContent='음성인식을 시작하지 못했어요: '+e.name;btn.disabled=false;}
 }
 setTheme('color');render();
+</script>
+
+<div id="floaty" onclick="tapChar()">
+<div id="bubble">Hello! 같이 놀자!</div>
+<img id="charImg" src="yunjeong.webp" alt="윤정 영어 친구">
+</div>
+<script>
+let curMode='y';
+function setChar(m){curMode=m;document.getElementById('charImg').src=m==='y'?'yunjeong.webp':'gayun.webp';
+ document.getElementById('bubble').textContent=m==='y'?'Hello! 영어로 같이 놀자!':'Hello! 그림 카드를 눌러봐!';}
+function tapChar(){
+ if(curMode==='y'){say(cur.q);document.getElementById('bubble').textContent=cur.q;}
+ else{say('Hello! Tap a picture!');document.getElementById('bubble').textContent='그림 카드를 눌러봐!';}
+}
+const _setMode=setMode; setMode=function(m){_setMode(m);setChar(m);};
+const _answer=answer; answer=function(i){document.getElementById('bubble').textContent='Great job! 잘했어! ⭐';_answer(i);};
 </script>
 </body>
 </html>
